@@ -23,13 +23,19 @@ fn main() {
         }
     }
 
-    let mut top3 = [(0u32, 0i32); 3];
+    let mut top3 = [(u32::MIN, u32::MIN); 3];
+    let mut bottom3 = [(u32::MAX, u32::MAX); 3];
     for c in count.into_iter() {
         if c.1 >= top3[2].1 {
             top3[2] = c;
             top3.sort_by(|a, b| a.1.cmp(&b.1).reverse());
         }
+        if c.1 <= bottom3[2].1 {
+            bottom3[2] = c;
+            bottom3.sort_by(|a, b| a.1.cmp(&b.1));
+        }
     }
 
-    print!("top 3 = {:#?}", top3);
+    println!("top 3 = {:#?}", top3);
+    println!("bottom 3 = {:#?}", bottom3);
 }
