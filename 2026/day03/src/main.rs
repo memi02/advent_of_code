@@ -21,10 +21,14 @@ fn main() {
     let mut sqaures_count = 0u32;
     for x in 0..len {
         for y in 0..len {
-            if ground[x][y] {
-                let max_square_size = usize::min(len - x, len - y);
-                for i in 1..max_square_size {
-                    if ground[x + i][y] && ground[x + i][y + i] && ground[x][y + i] {
+            let max_square_size = usize::min(len - x, len - y);
+            for square_size in 1..max_square_size {
+                for square_rotation in 0..square_size {
+                    if ground[x + square_rotation][y]
+                        && ground[x + square_size][y + square_rotation]
+                        && ground[x + square_size - square_rotation][y + square_size]
+                        && ground[x][y + square_size - square_rotation]
+                    {
                         sqaures_count += 1;
                     }
                 }
