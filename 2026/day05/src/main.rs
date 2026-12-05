@@ -30,40 +30,24 @@ fn main() {
         })
         .collect::<Vec<_>>();
 
-    let mut unique_times = HashSet::with_capacity(input_str.split_whitespace().count() * 3);
+    let mut unique_times = HashSet::with_capacity(10000);
+    let mut timer_stack = Vec::new();
+    timer_stack.push(Timer::default());
 
-    press_buttons(&buttons, Timer::default(), &mut unique_times, 0);
-
-    println!(
-        "found: {:?}, sum: {}",
-        unique_times,
-        unique_times.iter().fold(0, |acc, n| acc + n)
-    );
-}
-
-fn press_buttons(
-    buttons: &Vec<Buttons>,
-    timer: Timer,
-    unique_times: &mut HashSet<u32>,
-    depth: usize,
-) {
-    if depth == 3 {
-        return;
+    while timer_stack.len() > 0 {
+        let timer = timer_stack
+            .pop()
+            .expect("There will be always one element left, given the while condition");
+        for button in &buttons {
+            let mut new_timer = timer;
+            let time = new_timer.press(button);
+            if unique_times.insert(time) {
+                timer_stack.push(new_timer);
+            }
+        }
     }
-    for button in buttons {
-        let mut new_timer = timer;
-        let time = new_timer.press(button);
-        println!(
-            "[{:>3}] {}{:?}, result: {}",
-            timer.time(),
-            "  ".repeat(depth),
-            button,
-            time
-        );
-        unique_times.insert(*time);
-        // println!("-- inserting {} --", time);
-        press_buttons(buttons, new_timer, unique_times, depth + 1);
-    }
+
+    println!("sum: {}", unique_times.iter().fold(0, |acc, n| acc + n));
 }
 
 #[derive(Debug)]
@@ -83,7 +67,7 @@ struct Timer {
 
 impl Timer {
     /// Press the given button and return the time of the timer after the press
-    pub fn press(&mut self, button: &Buttons) -> &u32 {
+    pub fn press(&mut self, button: &Buttons) -> u32 {
         match button {
             Buttons::Append(n) => self.append(*n),
             Buttons::Multiply(n) => self.multiply(*n),
@@ -94,45 +78,57 @@ impl Timer {
         }
     }
 
-    pub fn time(&self) -> &u32 {
-        &self.time
+    pub fn time(&self) -> u32 {
+        self.time
     }
 
-    fn append(&mut self, n: u32) -> &u32 {
-        self.time *= 10;
-        self.time += n;
-        &self.time
+    fn append(&mut self, n: u32) -> u32 {
+        let new_time = (self.time * 10) + n;
+        self.time = match new_time {
+            t @ 0..10000 => t,
+            _ => self.time,
+        };
+        self.time
     }
 
-    fn multiply(&mut self, n: u32) -> &u32 {
-        self.time *= n;
-        &self.time
+    fn multiply(&mut self, n: u32) -> u32 {
+        let new_time = self.time * n;
+        self.time = match new_time {
+            t @ 0..10000 => t,
+            _ => self.time,
+        };
+        self.time
     }
 
-    fn divide(&mut self, n: u32) -> &u32 {
+    fn divide(&mut self, n: u32) -> u32 {
         self.time /= n;
-        &self.time
+        self.time
     }
 
-    fn replace(&mut self, src: u32, dst: u32) -> &u32 {
+    fn replace(&mut self, src: u32, dst: u32) -> u32 {
         self.time = self
             .time
             .to_string()
             .replace(&src.to_string(), &dst.to_string())
             .parse()
             .expect("A number went in, a number should come out");
-        &self.time
+        self.time
     }
 
-    fn octal(&mut self) -> &u32 {
-        self.time = format!("{:o}", self.time)
+    fn octal(&mut self) -> u32 {
+        let new_time = format!("{:o}", self.time)
             .parse()
             .expect("A number to base 8 is still a number");
-        &self.time
+
+        self.time = match new_time {
+            t @ 0..10000 => t,
+            _ => self.time,
+        };
+        self.time
     }
 
-    fn backspace(&mut self) -> &u32 {
+    fn backspace(&mut self) -> u32 {
         self.time /= 10;
-        &self.time
+        self.time
     }
 }
